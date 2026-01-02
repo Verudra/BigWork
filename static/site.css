@@ -1,0 +1,60 @@
+/* Minimal site polish based on Bootstrap variables (no hard-coded theme colors). */
+
+:root {
+  --app-radius: 0.75rem;
+}
+
+body {
+  background-color: var(--bs-tertiary-bg);
+}
+
+.app-container {
+  max-width: 1100px;
+}
+
+.card {
+  border-radius: var(--app-radius);
+}
+
+.card-header {
+  border-top-left-radius: var(--app-radius);
+  border-top-right-radius: var(--app-radius);
+}
+
+.hover-shadow {
+  transition: box-shadow 0.15s ease, transform 0.15s ease;
+}
+
+.hover-shadow:hover {
+  box-shadow: var(--bs-box-shadow) !important;
+  transform: translateY(-1px);
+}
+
+.text-truncate-2,
+.text-truncate-3 {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.text-truncate-2 {
+  -webkit-line-clamp: 2;
+}
+
+.text-truncate-3 {
+  -webkit-line-clamp: 3;
+}
+
+.post-content {
+  word-break: break-word;
+}
+
+.navbar .form-control {
+  min-width: 220px;
+}
+
+@media (max-width: 991.98px) {
+  .navbar .form-control {
+    min-width: 0;
+  }
+}

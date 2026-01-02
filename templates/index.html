@@ -1,0 +1,140 @@
+{% extends "base.html" %}
+
+{% block title %}首页 - 个人博客{% endblock %}
+
+{% block content %}
+    <div class="row g-4">
+        <div class="col-md-8">
+            <div class="d-flex align-items-center justify-content-between mb-3">
+                <h2 class="h4 mb-0">最新文章</h2>
+                {% if session.user_id %}
+                    <a class="btn btn-primary btn-sm" href="{{ url_for('create_post') }}">
+                        <i class="bi bi-plus-circle me-1"></i>发表文章
+                    </a>
+                {% endif %}
+            </div>
+            {% if search_query %}
+                <p class="text-muted">搜索结果: 共找到 {{ pagination.total }} 篇关于 "{{ search_query }}" 的文章</p>
+            {% endif %}
+            {% if pagination.items %}
+                {% for post in pagination.items %}
+                    <div class="card mb-3 shadow-sm hover-shadow border-0">
+                        <div class="card-body">
+                            <h3 class="card-title h5">
+                                <a href="{{ url_for('post_detail', post_id=post.id) }}" class="text-decoration-none text-dark">
+                                    {{ post.title }}
+                                </a>
+                            </h3>
+                            <p class="card-text text-muted small">
+                                作者: <span class="badge bg-secondary">{{ post.author.username }}</span> | 
+                                发布时间: {{ post.created_at.strftime('%Y-%m-%d %H:%M') }} |
+                                评论数: <span class="badge bg-primary">{{ post.comments|length }}</span>
+                            </p>
+                            <p class="card-text text-truncate-3 mb-3">{{ post.content[:200] }}...</p>
+                            <div class="d-flex justify-content-between align-items-center">
+                                <a href="{{ url_for('post_detail', post_id=post.id) }}" class="btn btn-primary btn-sm">阅读全文</a>
+                                {% if session.user_id == post.user_id %}
+                                    <a href="{{ url_for('delete_post', post_id=post.id) }}" class="btn btn-outline-danger btn-sm">删除</a>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                {% endfor %}
+                
+                <!-- 分页导航 -->
+                {% if pagination.pages > 1 %}
+                    <nav aria-label="Page navigation">
+                        <ul class="pagination justify-content-center">
+                            <!-- 上一页 -->
+                            <li class="page-item {% if not pagination.has_prev %}disabled{% endif %}">
+                                <a class="page-link" href="{% if pagination.has_prev %}{% if search_query %}{{ url_for('search', query=search_query, page=pagination.prev_num) }}{% else %}{{ url_for('index', page=pagination.prev_num) }}{% endif %}{% else %}#{% endif %}" tabindex="-1">上一页</a>
+                            </li>
+                            
+                            <!-- 页码 -->
+                            {% for page_num in pagination.iter_pages(left_edge=2, right_edge=2, left_current=2, right_current=2) %}
+                                {% if page_num %}
+                                    {% if pagination.page == page_num %}
+                                        <li class="page-item active"><span class="page-link">{{ page_num }}</span></li>
+                                    {% else %}
+                                        <li class="page-item">
+                                            <a class="page-link" href="{% if search_query %}{{ url_for('search', query=search_query, page=page_num) }}{% else %}{{ url_for('index', page=page_num) }}{% endif %}">{{ page_num }}</a>
+                                        </li>
+                                    {% endif %}
+                                {% else %}
+                                    <li class="page-item disabled"><span class="page-link">...</span></li>
+                                {% endif %}
+                            {% endfor %}
+                            
+                            <!-- 下一页 -->
+                            <li class="page-item {% if not pagination.has_next %}disabled{% endif %}">
+                                <a class="page-link" href="{% if pagination.has_next %}{% if search_query %}{{ url_for('search', query=search_query, page=pagination.next_num) }}{% else %}{{ url_for('index', page=pagination.next_num) }}{% endif %}{% else %}#{% endif %}">下一页</a>
+                            </li>
+                        </ul>
+                    </nav>
+                {% endif %}
+            {% else %}
+                <div class="alert alert-info">
+                    暂无文章，快来发表第一篇吧！
+                </div>
+            {% endif %}
+        </div>
+        <div class="col-md-4">
+            <div class="card mb-3 shadow-sm border-0">
+                <div class="card-header bg-body-tertiary">
+                    <h5 class="mb-0">关于博客</h5>
+                </div>
+                <div class="card-body">
+                    <p>这是一个基于Flask开发的个人博客系统，支持用户注册登录、发表文章和评论功能。</p>
+                    {% if not session.user_id %}
+                        <a href="{{ url_for('register') }}" class="btn btn-success btn-sm">立即注册</a>
+                    {% endif %}
+                </div>
+            </div>
+            
+            <!-- 热门文章 -->
+            <div class="card mb-3 shadow-sm border-0">
+                <div class="card-header bg-body-tertiary">
+                    <h5 class="mb-0">热门文章</h5>
+                </div>
+                <div class="card-body">
+                    <ul class="list-unstyled">
+                        {% for post in pagination.items[:5] %}
+                            <li class="mb-2">
+                                <a href="{{ url_for('post_detail', post_id=post.id) }}" class="text-decoration-none text-dark small">
+                                    {{ post.title[:30] }}{% if post.title|length > 30 %}...{% endif %}
+                                </a>
+                                <span class="badge bg-primary float-end">{{ post.comments|length }}</span>
+                            </li>
+                        {% endfor %}
+                    </ul>
+                </div>
+            </div>
+            
+            <!-- 最新评论 -->
+            <div class="card shadow-sm border-0">
+                <div class="card-header bg-body-tertiary">
+                    <h5 class="mb-0">最新评论</h5>
+                </div>
+                <div class="card-body">
+                    <ul class="list-unstyled">
+                        {% set recent_comments = [] %}
+                        {% for post in pagination.items %}
+                            {% for comment in post.comments[:2] %}
+                                {% if recent_comments|length < 5 %}
+                                    {% set _ = recent_comments.append(comment) %}
+                                {% endif %}
+                            {% endfor %}
+                        {% endfor %}
+                        
+                        {% for comment in recent_comments %}
+                            <li class="mb-3 small">
+                                <p class="mb-1"><strong>{{ comment.author.username }}</strong> 在 <a href="{{ url_for('post_detail', post_id=comment.post_id) }}" class="text-decoration-none text-primary">{{ comment.post.title[:20] }}{% if comment.post.title|length > 20 %}...{% endif %}</a> 中评论：</p>
+                                <p class="mb-0 text-muted">{{ comment.content[:50] }}{% if comment.content|length > 50 %}...{% endif %}</p>
+                            </li>
+                        {% endfor %}
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+{% endblock %}
